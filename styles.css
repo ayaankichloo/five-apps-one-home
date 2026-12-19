@@ -51,9 +51,22 @@ td{padding:var(--s3);border-top:1px solid var(--line)}
 tr.attn td:first-child{box-shadow:inset 4px 0 var(--danger)}
 tr:hover td{background:var(--bg)}
 
+/* Components used on the client page */
+.alert{padding:var(--s3) var(--s4);border-radius:var(--radius);border:1px solid;margin:var(--s3) 0;font-weight:600}
+.alert.danger{background:var(--danger-bg);color:var(--danger);border-color:var(--danger)}
+.alert.info{background:var(--info-bg);color:var(--info);border-color:var(--info)}
+.quote{font-size:var(--t-lg);margin:var(--s2) 0 0}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4)}
+.item{display:flex;gap:var(--s2);align-items:baseline;flex-wrap:wrap;padding:var(--s2) 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+
 @media (max-width:760px){
   body{grid-template-columns:1fr}
   .side{flex-direction:row;flex-wrap:wrap;align-items:center;border-right:0;border-bottom:1px solid var(--line)}
   #nav{flex-direction:row;flex-wrap:wrap}
   main{padding:var(--s4)}
+}
+
+@media (max-width:760px){
+  .cols{grid-template-columns:1fr}
 }

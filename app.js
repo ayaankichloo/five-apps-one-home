@@ -1,4 +1,4 @@
-// Wyrd Home: Stage 4, list pages with tabs and search.
+// Wyrd Home: Stage 5, the client page.
 
 // ---------- 1. Small helper functions ----------
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -270,11 +270,105 @@ function drawList(area) {
   getEl("tbl").innerHTML = html + "</table></div>";
 }
 
+// ---------- 6. Client page ----------
+// Collects everything we are waiting on for one client, from every part of the app.
+function waitingFor(clientId) {
+  const list = [];
+  PROJECTS.forEach(function (p) {
+    if (p.client === clientId && p.status !== "done") {
+      list.push({ kind: "Project", title: p.title, due: p.due, waiting: p.waiting });
+    }
+  });
+  INVOICES.forEach(function (i) {
+    if (i.client === clientId && i.status !== "paid") {
+      list.push({ kind: "Invoice", title: i.title + " (" + formatMoney(i.amount) + ")", due: i.due, waiting: i.waiting });
+    }
+  });
+  DEALS.forEach(function (d) {
+    if (d.client === clientId) {
+      list.push({ kind: "Deal", title: d.title + ", " + d.stage, due: d.due, waiting: d.waiting });
+    }
+  });
+  CANDIDATES.forEach(function (h) {
+    if (h.client === clientId && h.waiting === "us") {
+      list.push({ kind: "Hiring", title: h.name + ", " + h.role, due: null, waiting: "us" });
+    }
+  });
+  // Earliest due date first; items with no date go last.
+  list.sort(function (a, b) {
+    const dayA = a.due ? toDays(a.due) : 999999;
+    const dayB = b.due ? toDays(b.due) : 999999;
+    return dayA - dayB;
+  });
+  return list;
+}
+
+// One column: either "Waiting on the client" or "Waiting on us".
+function makeColumn(all, who, title) {
+  const items = all.filter(function (item) {
+    return item.waiting === who;
+  });
+  let body = "";
+  if (items.length === 0) {
+    body = '<div class="empty"><b>Nothing</b>Nothing waiting here.</div>';
+  } else {
+    body = '<div class="card">';
+    for (let i = 0; i < items.length; i++) {
+      body +=
+        '<div class="item">' + makeTag(items[i].kind, "neutral") + "<span>" + items[i].title + "</span>" +
+        (items[i].due ? "<span>" + makeDueCell(items[i].due, false) + "</span>" : "") + "</div>";
+    }
+    body += "</div>";
+  }
+  return "<div><h2>" + title + " (" + items.length + ")</h2>" + body + "</div>";
+}
+
+function viewClient(clientId) {
+  let client = null;
+  for (let i = 0; i < CLIENTS.length; i++) {
+    if (CLIENTS[i].id === clientId) client = CLIENTS[i];
+  }
+  if (client === null) return viewHome();
+
+  // Add up the numbers for the three small cards.
+  let owed = 0;
+  INVOICES.forEach(function (i) {
+    if (i.client === clientId && i.status !== "paid") owed += i.amount;
+  });
+  let openJobs = 0;
+  PROJECTS.forEach(function (p) {
+    if (p.client === clientId && p.status !== "done") openJobs += 1;
+  });
+  let pipeline = 0;
+  DEALS.forEach(function (d) {
+    if (d.client === clientId) pipeline += d.value;
+  });
+
+  const all = waitingFor(clientId);
+  const alert = client.needsReply ? '<div class="alert danger">They are waiting for our reply</div>' : "";
+
+  return (
+    '<a href="#/clients" class="muted">Back to Clients</a>' +
+    "<h1>" + client.name + "</h1>" +
+    '<p class="muted">Contact: ' + client.contact + "</p>" +
+    alert +
+    // The last thing the client said, right at the top so there is no scrolling.
+    '<div class="card"><div class="muted">Last thing ' + client.contact + " said, " + formatDate(client.last.date) + "</div>" +
+    '<p class="quote">“' + client.last.text + "”</p></div>" +
+    '<div class="grid" style="margin-top:12px">' +
+    '<div class="card"><div class="muted">Open jobs</div><div class="big">' + openJobs + "</div></div>" +
+    '<div class="card"><div class="muted">Unpaid invoices</div><div class="big">' + formatMoney(owed) + "</div></div>" +
+    '<div class="card"><div class="muted">Deals in progress</div><div class="big">' + formatMoney(pipeline) + "</div></div></div>" +
+    '<div class="cols">' + makeColumn(all, "client", "Waiting on the client") + makeColumn(all, "us", "Waiting on us") + "</div>"
+  );
+}
+
 // ---------- 8. Routing: the address decides which screen shows ----------
 function currentPage() {
   const parts = location.hash.replace("#/", "").split("/");
   const page = parts[0] === "" ? "home" : parts[0];
   if (page === "home" || AREAS.includes(page)) return { page: page };
+  if (page === "client") return { page: "client", id: parts[1] };
   return { page: "home" };
 }
 
@@ -300,6 +394,8 @@ function render() {
   const main = getEl("main");
   if (current.page === "home") {
     main.innerHTML = viewHome();
+  } else if (current.page === "client") {
+    main.innerHTML = viewClient(current.id);
   } else {
     main.innerHTML = viewList(current.page);
     drawList(current.page);
