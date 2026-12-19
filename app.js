@@ -1,4 +1,5 @@
-// Wyrd Home: Stage 5, the client page.
+// Wyrd Home: one app for Projects, Clients, Finance, Hiring and Sales.
+// Plain, step-by-step version. index.html, styles.css and data.js stay the same.
 
 // ---------- 1. Small helper functions ----------
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -363,24 +364,70 @@ function viewClient(clientId) {
   );
 }
 
-// ---------- 8. Routing: the address decides which screen shows ----------
+// ---------- 7. Design system page (a showcase of the parts used everywhere) ----------
+function viewDesign() {
+  const colours = [
+    ["--ink", "Ink"], ["--muted", "Muted"], ["--line", "Line"], ["--danger", "Danger"],
+    ["--warn", "Warning"], ["--ok", "Success"], ["--info", "Info"], ["--panel", "Panel"],
+  ];
+  let swatches = "";
+  for (let i = 0; i < colours.length; i++) {
+    swatches +=
+      '<div class="sw"><i style="background:var(' + colours[i][0] + ')"></i>' + colours[i][1] +
+      "<br><code>" + colours[i][0] + "</code></div>";
+  }
+  const sizes = [4, 8, 12, 16, 24, 32];
+  let spaces = "";
+  for (let i = 0; i < sizes.length; i++) {
+    spaces += '<div class="sw"><div class="sp" style="width:' + sizes[i] + 'px"></div>' + sizes[i] + "px</div>";
+  }
+
+  return (
+    "<h1>Design system</h1>" +
+    '<p class="muted">Every screen in this app uses only the colours, type sizes, spacing and components below.</p>' +
+    "<h2>Colours</h2><div class=\"swatches\">" + swatches + "</div>" +
+    '<h2>Type scale</h2><div class="card"><div style="font-size:var(--t-xl);font-weight:700">Heading 1.9rem</div>' +
+    '<div style="font-size:var(--t-lg)">Heading 1.25rem</div><div>Body 1rem</div><div class="muted">Small 0.85rem</div></div>' +
+    "<h2>Spacing</h2><div class=\"spaces\">" + spaces + "</div>" +
+    '<h2>Button</h2><div class="row"><button class="btn primary">Primary</button><button class="btn">Secondary</button></div>' +
+    '<h2>Input</h2><input class="input" placeholder="Type here">' +
+    '<h2>Status tag</h2><div class="row">' + makeTag("Late 3d", "danger") + makeTag("Blocked", "warn") + makeTag("Done", "ok") +
+    makeTag("Client review", "info") + makeTag("Project", "neutral") + "</div>" +
+    '<h2>Table row</h2><div class="wrap"><table><tr><th>Job</th><th>Status</th></tr>' +
+    '<tr class="attn"><td>Needs attention row</td><td>' + makeTag("Late 2d", "danger") + "</td></tr>" +
+    "<tr><td>Normal row</td><td>" + makeTag("In progress", "neutral") + "</td></tr></table></div>" +
+    '<h2>Card</h2><div class="card"><div class="muted">Projects</div><div class="big">3</div>late or blocked</div>' +
+    '<h2>Tabs</h2><div class="tabs"><button class="tab" aria-selected="true">All (5)</button>' +
+    '<button class="tab" aria-selected="false">Needs attention (2)</button></div>' +
+    '<h2>Empty state</h2><div class="empty"><b>Nothing here</b>No items need attention.</div>' +
+    '<h2>Alert</h2><div class="alert danger">They are waiting for our reply</div>' +
+    '<div class="alert info">Information the person should notice</div>'
+  );
+}
+
+// ---------- 8. Navigation and routing ----------
+// The page comes from the address, e.g. #/finance or #/client/bloom.
 function currentPage() {
   const parts = location.hash.replace("#/", "").split("/");
   const page = parts[0] === "" ? "home" : parts[0];
-  if (page === "home" || AREAS.includes(page)) return { page: page };
-  if (page === "client") return { page: "client", id: parts[1] };
-  return { page: "home" };
+  const allowed = ROLE_AREAS[role];
+
+  if (page === "home" || page === "design") return { page: page };
+  if (page === "client" && allowed.includes("clients")) return { page: "client", id: parts[1] };
+  if (allowed.includes(page)) return { page: page };
+  return { page: "home" }; // not allowed for this role, so go Home
 }
 
 function render() {
   const current = currentPage();
   const activeLink = current.page === "client" ? "clients" : current.page;
 
-  // Build the sidebar menu.
+  // Build the sidebar menu for this role.
   const links = [["home", "Home"]];
-  AREAS.forEach(function (area) {
+  ROLE_AREAS[role].forEach(function (area) {
     links.push([area, AREA_LABELS[area]]);
   });
+  links.push(["design", "Design system"]);
   let nav = "";
   for (let i = 0; i < links.length; i++) {
     const isActive = links[i][0] === activeLink;
@@ -394,6 +441,8 @@ function render() {
   const main = getEl("main");
   if (current.page === "home") {
     main.innerHTML = viewHome();
+  } else if (current.page === "design") {
+    main.innerHTML = viewDesign();
   } else if (current.page === "client") {
     main.innerHTML = viewClient(current.id);
   } else {
@@ -405,6 +454,11 @@ function render() {
 
 // ---------- 9. Reacting to clicks and typing ----------
 window.addEventListener("hashchange", render);
+
+getEl("role").addEventListener("change", function (event) {
+  role = event.target.value;
+  render();
+});
 
 document.addEventListener("click", function (event) {
   const tab = event.target.closest("[data-tab]");

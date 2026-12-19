@@ -60,6 +60,13 @@ tr:hover td{background:var(--bg)}
 .item{display:flex;gap:var(--s2);align-items:baseline;flex-wrap:wrap;padding:var(--s2) 0;border-top:1px solid var(--line)}
 .item:first-child{border-top:0}
 
+/* Role switch and design system page */
+.role{margin-top:auto;font-size:var(--t-sm);color:var(--muted);display:grid;gap:var(--s1)}
+.swatches,.spaces{display:flex;gap:var(--s3);flex-wrap:wrap}
+.sw{width:110px;font-size:var(--t-sm)}.sw i{display:block;height:44px;border-radius:var(--s2);border:1px solid var(--line);margin-bottom:var(--s1)}
+.sp{background:var(--info);height:20px;border-radius:2px}
+.row{display:flex;gap:var(--s3);flex-wrap:wrap;align-items:center}
+
 @media (max-width:760px){
   body{grid-template-columns:1fr}
   .side{flex-direction:row;flex-wrap:wrap;align-items:center;border-right:0;border-bottom:1px solid var(--line)}
@@ -69,4 +76,8 @@ tr:hover td{background:var(--bg)}
 
 @media (max-width:760px){
   .cols{grid-template-columns:1fr}
+}
+
+@media (max-width:760px){
+  .role{margin-top:0;width:100%}
 }
