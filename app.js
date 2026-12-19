@@ -1,4 +1,4 @@
-// Wyrd Home: Stage 2, helpers and the rules for what needs attention.
+// Wyrd Home: Stage 3, the Home screen.
 
 // ---------- 1. Small helper functions ----------
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -170,9 +170,44 @@ let role = "lead";
 let listTab = "all";   // "all" or "hot" (needs attention)
 let listSearch = "";
 
-// ---------- Temporary check: counts for each area ----------
-let check = "<h1>Needs attention (check)</h1>";
-AREAS.forEach(function (area) {
-  check += "<p>" + AREA_LABELS[area] + ": " + attentionItems(area).length + " " + AREA_WHAT[area] + "</p>";
-});
-getEl("main").innerHTML = check;
+// ---------- 4. Home screen ----------
+function viewHome() {
+  const areas = ROLE_AREAS[role];
+  let total = 0;
+  let cards = "";
+
+  for (let i = 0; i < areas.length; i++) {
+    const area = areas[i];
+    const hot = attentionItems(area);
+    total += hot.length;
+
+    let examples = "";
+    for (let j = 0; j < hot.length && j < 3; j++) {
+      examples += "<li>" + itemName(area, hot[j]) + "</li>";
+    }
+
+    cards +=
+      '<div class="card">' +
+      '<div class="muted">' + AREA_LABELS[area] + "</div>" +
+      '<div class="big">' + hot.length + "</div>" +
+      "<div>" + AREA_WHAT[area] + "</div>" +
+      "<ul>" + examples + "</ul>" +
+      '<a class="btn" href="#/' + area + '">Open ' + AREA_LABELS[area] + "</a>" +
+      "</div>";
+  }
+
+  let body;
+  if (total === 0) {
+    body = '<div class="empty"><b>All clear</b>Nothing needs you today.</div>';
+  } else {
+    body = '<div class="grid">' + cards + "</div>";
+  }
+  return (
+    "<h1>Today, " + formatDate(TODAY) + "</h1>" +
+    '<p class="muted">What needs your attention across ' + areas.length + " areas</p>" + body
+  );
+}
+
+// ---------- Temporary: just show Home ----------
+getEl("nav").innerHTML = '<a href="#/home" aria-current="page">Home</a>';
+getEl("main").innerHTML = viewHome();
