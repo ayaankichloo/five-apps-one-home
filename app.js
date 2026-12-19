@@ -1,4 +1,4 @@
-// Wyrd Home: Stage 3, the Home screen.
+// Wyrd Home: Stage 4, list pages with tabs and search.
 
 // ---------- 1. Small helper functions ----------
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -208,6 +208,122 @@ function viewHome() {
   );
 }
 
-// ---------- Temporary: just show Home ----------
-getEl("nav").innerHTML = '<a href="#/home" aria-current="page">Home</a>';
-getEl("main").innerHTML = viewHome();
+// ---------- 5. List pages (Projects, Clients, Finance, Hiring, Sales) ----------
+function viewList(area) {
+  return (
+    "<h1>" + AREA_LABELS[area] + "</h1>" +
+    '<p class="muted">' + getItems(area).length + " in total</p>" +
+    '<div id="tabs" class="tabs" role="tablist"></div>' +
+    '<input id="q" class="input" type="search" placeholder="Search ' + AREA_LABELS[area] + '" aria-label="Search">' +
+    '<div id="tbl" style="margin-top:12px"></div>'
+  );
+}
+
+// Draws the tabs and the table. Called again each time you click a tab or type in search.
+function drawList(area) {
+  const items = getItems(area);
+  const hotCount = attentionItems(area).length;
+
+  // Tabs
+  const tabInfo = [
+    { key: "all", label: "All (" + items.length + ")" },
+    { key: "hot", label: "Needs attention (" + hotCount + ")" },
+  ];
+  let tabsHtml = "";
+  for (let i = 0; i < tabInfo.length; i++) {
+    tabsHtml +=
+      '<button class="tab" role="tab" data-tab="' + tabInfo[i].key + '" aria-selected="' + (listTab === tabInfo[i].key) + '">' +
+      tabInfo[i].label + "</button>";
+  }
+  getEl("tabs").innerHTML = tabsHtml;
+
+  // Keep only the rows that match the tab and the search box.
+  const search = listSearch.trim().toLowerCase();
+  const shown = [];
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    if (listTab === "hot" && !needsAttention(area, item)) continue;
+    if (search !== "" && !tableCells(area, item).join(" ").toLowerCase().includes(search)) continue;
+    shown.push(item);
+  }
+
+  // Table, or an empty message
+  if (shown.length === 0) {
+    const message = search !== "" ? "No match for your search." : "No items need attention.";
+    getEl("tbl").innerHTML = '<div class="empty"><b>Nothing here</b>' + message + "</div>";
+    return;
+  }
+  const headers = tableHeaders(area);
+  let html = '<div class="wrap"><table><tr>';
+  for (let i = 0; i < headers.length; i++) {
+    html += "<th>" + headers[i] + "</th>";
+  }
+  html += "</tr>";
+  for (let i = 0; i < shown.length; i++) {
+    const cells = tableCells(area, shown[i]);
+    html += '<tr class="' + (needsAttention(area, shown[i]) ? "attn" : "") + '">';
+    for (let j = 0; j < cells.length; j++) {
+      html += "<td>" + cells[j] + "</td>";
+    }
+    html += "</tr>";
+  }
+  getEl("tbl").innerHTML = html + "</table></div>";
+}
+
+// ---------- 8. Routing: the address decides which screen shows ----------
+function currentPage() {
+  const parts = location.hash.replace("#/", "").split("/");
+  const page = parts[0] === "" ? "home" : parts[0];
+  if (page === "home" || AREAS.includes(page)) return { page: page };
+  return { page: "home" };
+}
+
+function render() {
+  const current = currentPage();
+  const activeLink = current.page === "client" ? "clients" : current.page;
+
+  // Build the sidebar menu.
+  const links = [["home", "Home"]];
+  AREAS.forEach(function (area) {
+    links.push([area, AREA_LABELS[area]]);
+  });
+  let nav = "";
+  for (let i = 0; i < links.length; i++) {
+    const isActive = links[i][0] === activeLink;
+    nav += '<a href="#/' + links[i][0] + '"' + (isActive ? ' aria-current="page"' : "") + ">" + links[i][1] + "</a>";
+  }
+  getEl("nav").innerHTML = nav;
+
+  // Reset the tab and search, then draw the page.
+  listTab = "all";
+  listSearch = "";
+  const main = getEl("main");
+  if (current.page === "home") {
+    main.innerHTML = viewHome();
+  } else {
+    main.innerHTML = viewList(current.page);
+    drawList(current.page);
+  }
+  window.scrollTo(0, 0);
+}
+
+// ---------- 9. Reacting to clicks and typing ----------
+window.addEventListener("hashchange", render);
+
+document.addEventListener("click", function (event) {
+  const tab = event.target.closest("[data-tab]");
+  if (tab) {
+    listTab = tab.dataset.tab;
+    drawList(currentPage().page);
+  }
+});
+
+document.addEventListener("input", function (event) {
+  if (event.target.id === "q") {
+    listSearch = event.target.value;
+    drawList(currentPage().page);
+  }
+});
+
+// ---------- 10. Start ----------
+render();
