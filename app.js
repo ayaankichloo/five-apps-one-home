@@ -71,6 +71,13 @@ function invoiceTone(status) {
   return "info";
 }
 
+// Who has to act next: the client, or us. Finished items have nobody waiting.
+function waitingTag(waiting) {
+  if (waiting === "client") return makeTag("Client", "info");
+  if (waiting === "us") return makeTag("Us", "warn");
+  return "-";
+}
+
 // ---------- 2. The five areas ----------
 const AREAS = ["projects", "clients", "finance", "hiring", "sales"];
 const AREA_LABELS = { projects: "Projects", clients: "Clients", finance: "Finance", hiring: "Hiring", sales: "Sales" };
@@ -117,11 +124,11 @@ function itemName(area, item) {
 
 // Column titles for each area's table.
 function tableHeaders(area) {
-  if (area === "projects") return ["Job", "Client", "Status", "Due"];
+  if (area === "projects") return ["Job", "Client", "Status", "Waiting on", "Due"];
   if (area === "clients") return ["Client", "Contact", "Last message", "Reply"];
-  if (area === "finance") return ["Invoice", "Client", "Amount", "Status", "Due"];
+  if (area === "finance") return ["Invoice", "Client", "Amount", "Status", "Waiting on", "Due"];
   if (area === "hiring") return ["Candidate", "Role", "Stage", "Waiting on"];
-  return ["Deal", "Client", "Value", "Stage", "Next step due"];
+  return ["Deal", "Client", "Value", "Stage", "Waiting on", "Next step due"];
 }
 
 // The cells of one table row, in the same order as the headers.
@@ -131,6 +138,7 @@ function tableCells(area, item) {
       item.title,
       clientName(item.client),
       makeTag(STATUS_NAMES[item.status], projectStatusTone(item.status)),
+      waitingTag(item.waiting),
       makeDueCell(item.due, item.status === "done"),
     ];
   }
@@ -148,6 +156,7 @@ function tableCells(area, item) {
       clientName(item.client),
       formatMoney(item.amount),
       makeTag(item.status, invoiceTone(item.status)),
+      waitingTag(item.waiting),
       makeDueCell(item.due, item.status === "paid"),
     ];
   }
@@ -159,7 +168,7 @@ function tableCells(area, item) {
       item.waiting === "us" ? makeTag("Us", "warn") : makeTag("Candidate", "info"),
     ];
   }
-  return [item.title, clientName(item.client), formatMoney(item.value), item.stage, makeDueCell(item.due, false)];
+  return [item.title, clientName(item.client), formatMoney(item.value), item.stage, waitingTag(item.waiting), makeDueCell(item.due, false)];
 }
 
 // ---------- 3. Who can see what ----------
