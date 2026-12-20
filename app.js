@@ -189,7 +189,7 @@ function viewHome() {
 
     cards +=
       '<div class="card">' +
-      '<div class="muted">' + AREA_LABELS[area] + "</div>" +
+      '<div class="card-title">' + AREA_LABELS[area] + "</div>" +
       '<div class="big">' + hot.length + "</div>" +
       "<div>" + AREA_WHAT[area] + "</div>" +
       "<ul>" + examples + "</ul>" +
@@ -396,7 +396,7 @@ function viewDesign() {
     '<h2>Table row</h2><div class="wrap"><table><tr><th>Job</th><th>Status</th></tr>' +
     '<tr class="attn"><td>Needs attention row</td><td>' + makeTag("Late 2d", "danger") + "</td></tr>" +
     "<tr><td>Normal row</td><td>" + makeTag("In progress", "neutral") + "</td></tr></table></div>" +
-    '<h2>Card</h2><div class="card"><div class="muted">Projects</div><div class="big">3</div>late or blocked</div>' +
+    '<h2>Card</h2><div class="card"><div class="card-title">Projects</div><div class="big">3</div>late or blocked</div>' +
     '<h2>Tabs</h2><div class="tabs"><button class="tab" aria-selected="true">All (5)</button>' +
     '<button class="tab" aria-selected="false">Needs attention (2)</button></div>' +
     '<h2>Empty state</h2><div class="empty"><b>Nothing here</b>No items need attention.</div>' +
